@@ -1,0 +1,93 @@
+Metadata-Version: 2.4
+Name: transformer-os
+Version: 0.1.0
+Summary: A neural operating system prototype where the primary OS artifact is a transformer checkpoint.
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+Requires-Dist: PyYAML>=6.0
+Requires-Dist: safetensors>=0.4.5
+Requires-Dist: torch>=2.2.0
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0.0; extra == "dev"
+
+# Transformer OS
+
+`transformer-os` is a neural operating system prototype where the primary OS artifact is a transformer checkpoint plus a tiny fixed PyTorch host. The host handles only loading tensors, running inference, keeping a small runtime loop alive, and adapting stdin/stdout. The checkpoint is the installable policy ROM.
+
+The project has two halves:
+
+- a boot/runtime path that can load `artifacts/os.safetensors` and step through a toy OS session
+- an OS-like simulator with scripted baselines and PPO training so the checkpoint can improve over time
+
+## What This Is
+
+- A greenfield research prototype for "weights as OS"
+- A deterministic simulator with boot phases, devices, a process table, and coarse memory state
+- A fixed decoder-only transformer shared by training and inference
+- A checkpoint/manifest format that keeps train and runtime artifacts aligned
+
+## What This Is Not
+
+- A real kernel for x86 or ARM hardware
+- A secure or performant operating system
+- A replacement for Linux, BSD, or a hypervisor
+
+## Quickstart
+
+1. Install dependencies:
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+2. Export a demo checkpoint:
+
+```bash
+python -m transformer_os export artifacts/os.safetensors --manifest artifacts/manifest.json --preset heuristic
+```
+
+3. Boot the runtime:
+
+```bash
+python -m transformer_os boot artifacts/os.safetensors --manifest artifacts/manifest.json --auto 8
+```
+
+4. Evaluate a baseline:
+
+```bash
+python -m transformer_os eval --baseline scripted --include-holdout
+```
+
+5. Train with PPO:
+
+```bash
+python -m transformer_os train artifacts/ppo-os.safetensors --manifest artifacts/ppo-manifest.json --init-checkpoint artifacts/os.safetensors --init-manifest artifacts/manifest.json
+```
+
+## Runtime Model
+
+The default runtime uses a byte-plus-action tokenizer:
+
+- byte tokens `0-255` encode text observations and user intent
+- reserved tokens encode boot actions like `probe_disk`, `advance_boot`, and `schedule_shell`
+- the host masks generation to the action-token range when it asks the model for the next kernel decision
+
+This lets the same model architecture drive:
+
+- simulator policy learning
+- checkpoint export
+- interactive runtime control
+
+## Repository Layout
+
+- `src/transformer_os/model`: shared transformer config and decoder
+- `src/transformer_os/runtime`: checkpoint loading, tokenizer, and runtime host
+- `src/transformer_os/sim`: deterministic environment, state types, and observation builder
+- `src/transformer_os/train`: curriculum and PPO implementation
+- `src/transformer_os/eval`: baselines and metrics
+- `configs`: frozen model, training, and scenario configs
+- `tests`: runtime contract, golden logits, simulator determinism, and baseline smoke tests
+
+## Research Angle
+
+The interesting question is not whether this beats a real kernel. The question is whether a single transformer policy can learn coordinated boot, scheduling, and coarse memory-management behavior inside a constrained simulated machine, then be shipped as the main system artifact.

@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transformer OS: When the Weights Are the Operating System</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --text: #1a1a1a;
+  --text-secondary: #555;
+  --text-tertiary: #888;
+  --border: #e5e5e5;
+  --bg: #fff;
+  --bg-code: #f7f7f7;
+  --bg-callout: #f9f9f9;
+  --accent: #2563eb;
+  --accent-light: #dbeafe;
+  --green: #059669;
+  --orange: #d97706;
+  --red: #dc2626;
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Layout */
+.page { display: flex; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+.sidebar {
+  position: sticky;
+  top: 48px;
+  align-self: flex-start;
+  width: 200px;
+  flex-shrink: 0;
+  padding-right: 32px;
+  padding-top: 120px;
+  display: none;
+}
+
+@media (min-width: 960px) { .sidebar { display: block; } }
+
+.sidebar-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  margin-bottom: 12px;
+}
+
+.sidebar nav a {
+  display: block;
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 4px 0;
+  line-height: 1.4;
+  transition: color 0.15s;
+}
+
+.sidebar nav a:hover { color: var(--accent); }
+.sidebar nav a.active { color: var(--accent); font-weight: 500; }
+
+/* Main content */
+.content {
+  flex: 1;
+  max-width: 680px;
+  padding: 80px 0 120px;
+}
+
+/* Header */
+.post-meta {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  margin-bottom: 16px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.post-meta .tag {
+  background: var(--bg-code);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+h1 {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin-bottom: 16px;
+}
+
+.subtitle {
+  font-size: 18px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 48px;
+}
+
+/* Headings */
+h2 {
+  font-size: 24px;
+  font-weight: 600;
+  margin-top: 56px;
+  margin-bottom: 16px;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-top: 36px;
+  margin-bottom: 12px;
+}
+
+/* Text */
+p { margin-bottom: 16px; }
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+strong { font-weight: 600; }
+
+/* Lists */
+ul, ol { margin-bottom: 16px; padding-left: 24px; }
+li { margin-bottom: 6px; }
+
+/* Code */
+code {
+  font-family: var(--mono);
+  font-size: 14px;
+  background: var(--bg-code);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+pre {
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  overflow-x: auto;
+  margin-bottom: 24px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: 13px;
+}
+
+/* Callout */
+.callout {
+  background: var(--bg-callout);
+  border-left: 3px solid var(--border);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  border-radius: 0 8px 8px 0;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
+/* Collapsible */
+details {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+
+details summary {
+  padding: 12px 20px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+details summary::after {
+  content: '\25BE';
+  font-size: 14px;
+  color: var(--text-tertiary);
+  transition: transform 0.2s;
+}
+
+details[open] summary::after { transform: rotate(180deg); }
+details .details-body { padding: 0 20px 16px; }
+
+/* Figures */
+.figure {
+  margin: 32px 0;
+  text-align: center;
+}
+
+.figure svg { max-width: 100%; height: auto; }
+
+.figure-caption {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  margin-top: 12px;
+  text-align: center;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+
+th {
+  text-align: left;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-bottom: 2px solid var(--border);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+tr:last-child td { border-bottom: none; }
+
+/* Token visualization */
+.token-row {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.token {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 13px;
+  min-width: 32px;
+  background: var(--bg);
+}
+
+.token.byte { background: var(--bg-code); }
+
+.token.action {
+  background: var(--accent-light);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.token.special {
+  background: #fef3c7;
+  border-color: var(--orange);
+  color: var(--orange);
+  font-weight: 500;
+}
+
+/* Separator */
+hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 48px 0;
+}
+
+/* Footer */
+.post-footer {
+  margin-top: 64px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--text-tertiary);
+}
+
+.post-footer a { color: var(--text-secondary); }
+
+/* Responsive */
+@media (max-width: 640px) {
+  h1 { font-size: 28px; }
+  .subtitle { font-size: 16px; }
+  h2 { font-size: 20px; }
+  .content { padding: 48px 0 80px; }
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+
+<!-- Sidebar TOC -->
+<aside class="sidebar">
+  <div class="sidebar-label">Contents</div>
+  <nav>
+    <a href="#tldr">TL;DR</a>
+    <a href="#what">What is this?</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#tokenizer">The tokenizer</a>
+    <a href="#simulator">The simulator</a>
+    <a href="#training">Training</a>
+    <a href="#runtime">Runtime</a>
+    <a href="#assistant">Assistant shell</a>
+    <a href="#things">Cool things you can do</a>
+    <a href="#artifacts">Artifact formats</a>
+    <a href="#whats-next">What's next</a>
+  </nav>
+</aside>
+
+<!-- Main content -->
+<main class="content">
+
+<div class="post-meta">
+  <span>April 2026</span>
+  <span class="tag">Research</span>
+  <span class="tag">Open Source</span>
+</div>
+
+<h1>Transformer OS: When the Weights Are the Operating System</h1>
+
+<p class="subtitle">
+A research prototype where a single transformer checkpoint replaces traditional kernel code. The model observes machine state, picks kernel actions, and boots a toy computer from cold metal to a running shell.
+</p>
+
+<!-- TL;DR -->
+<h2 id="tldr">TL;DR</h2>
+
+<p>
+I built a prototype operating system where the core system logic lives entirely inside a neural network checkpoint. A tiny fixed PyTorch host handles tensor loading, inference, and I/O. Everything else (boot sequencing, device bring-up, memory management, process scheduling) is decided by the model at each tick.
+</p>
+
+<p>
+The checkpoint is the installable artifact. You can export it, bundle it, wrap it in a carrier ISO, or package it into a VM appliance that <code>vmrun</code> boots in QEMU. An optional AI assistant sidecar lets you interact with the running system through natural language.
+</p>
+
+<!-- What is this? -->
+<h2 id="what">What is this?</h2>
+
+<p>
+Most AI-powered "operating systems" are chat wrappers with a desktop theme. Transformer OS takes a different approach: the transformer policy <em>is</em> the kernel. It does not generate text about what an OS should do. It outputs discrete action tokens that directly drive a simulated machine through its boot sequence.
+</p>
+
+<p>
+The project has two halves:
+</p>
+
+<ul>
+  <li>A <strong>deterministic simulator</strong> with boot phases, four devices, a process table, and coarse memory state</li>
+  <li>A <strong>fixed decoder-only transformer</strong> shared by training and inference, whose checkpoint ships as the main system artifact</li>
+</ul>
+
+<p>
+The interesting research question is not whether this beats Linux. It is whether a single small policy can learn the coordination required to boot a machine: probing devices in the right order, acknowledging interrupts at the right time, managing memory pressure, spawning processes when their dependencies are met, and bringing a shell online.
+</p>
+
+<!-- Architecture -->
+<h2 id="architecture">Architecture</h2>
+
+<p>
+The model is a standard causal decoder transformer. Nothing exotic. Four layers, four attention heads, 128-dimensional embeddings, and a 283-token vocabulary. The total parameter count is small enough to run on a CPU.
+</p>
+
+<div class="figure">
+<svg viewBox="0 0 620 520" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+  <!-- Background -->
+  <rect width="620" height="520" fill="#fff"/>
+
+  <!-- Input section -->
+  <rect x="40" y="20" width="540" height="56" rx="8" fill="#f7f7f7" stroke="#e5e5e5"/>
+  <text x="310" y="42" text-anchor="middle" font-size="11" fill="#888" font-weight="500">INPUT</text>
+  <text x="310" y="58" text-anchor="middle" font-size="13" fill="#1a1a1a" font-weight="500">Byte-encoded machine state + user intent</text>
+
+  <!-- Arrow -->
+  <line x1="310" y1="76" x2="310" y2="102" stroke="#ccc" stroke-width="1.5"/>
+  <polygon points="305,98 310,108 315,98" fill="#ccc"/>
+
+  <!-- Embeddings -->
+  <rect x="120" y="110" width="380" height="44" rx="8" fill="#fff" stroke="#e5e5e5"/>
+  <text x="310" y="136" text-anchor="middle" font-size="13" fill="#1a1a1a">Token Embedding + Position Embedding</text>
+  <text x="510" y="136" text-anchor="start" font-size="11" fill="#888">283 x 128</text>
+
+  <!-- Arrow -->
+  <line x1="310" y1="154" x2="310" y2="174" stroke="#ccc" stroke-width="1.5"/>
+  <polygon points="305,170 310,180 315,170" fill="#ccc"/>
+
+  <!-- Decoder blocks -->
+  <rect x="80" y="182" width="460" height="180" rx="10" fill="#fff" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="6 3"/>
+  <text x="100" y="202" font-size="11" fill="#2563eb" font-weight="600">x4 DECODER BLOCKS</text>
+
+  <!-- LayerNorm + Attention -->
+  <rect x="120" y="214" width="380" height="36" rx="6" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="310" y="237" text-anchor="middle" font-size="12" fill="#1e40af" font-weight="500">Multi-Head Self-Attention (4 heads, d=32 each)</text>
+
+  <!-- Arrow -->
+  <line x1="310" y1="250" x2="310" y2="268" stroke="#ccc" stroke-width="1"/>
+
+  <!-- Residual label -->
+  <text x="520" y="262" font-size="10" fill="#888">+ residual</text>
+
+  <!-- LayerNorm + MLP -->
+  <rect x="120" y="272" width="380" height="36" rx="6" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="310" y="295" text-anchor="middle" font-size="12" fill="#1e40af" font-weight="500">GELU MLP (128 -> 512 -> 128)</text>
+
+  <!-- Residual label -->
+  <text x="520" y="296" font-size="10" fill="#888">+ residual</text>
+
+  <!-- Arrow + Pre-LN labels -->
+  <text x="100" y="235" font-size="9" fill="#888">LN</text>
+  <text x="100" y="292" font-size="9" fill="#888">LN</text>
+
+  <!-- Causal mask note -->
+  <rect x="120" y="320" width="200" height="28" rx="6" fill="#fef3c7" stroke="#fcd34d"/>
+  <text x="220" y="339" text-anchor="middle" font-size="11" fill="#92400e">Causal mask + KV cache</text>
+
+  <!-- Arrow from decoder blocks -->
+  <line x1="310" y1="362" x2="310" y2="382" stroke="#ccc" stroke-width="1.5"/>
+  <polygon points="305,378 310,388 315,378" fill="#ccc"/>
+
+  <!-- Final norm -->
+  <rect x="180" y="390" width="260" height="36" rx="8" fill="#fff" stroke="#e5e5e5"/>
+  <text x="310" y="413" text-anchor="middle" font-size="13" fill="#1a1a1a">Final LayerNorm</text>
+
+  <!-- Arrow splits -->
+  <line x1="310" y1="426" x2="310" y2="440" stroke="#ccc" stroke-width="1.5"/>
+  <line x1="310" y1="440" x2="200" y2="440" stroke="#ccc" stroke-width="1.5"/>
+  <line x1="310" y1="440" x2="420" y2="440" stroke="#ccc" stroke-width="1.5"/>
+  <line x1="200" y1="440" x2="200" y2="460" stroke="#ccc" stroke-width="1.5"/>
+  <line x1="420" y1="440" x2="420" y2="460" stroke="#ccc" stroke-width="1.5"/>
+  <polygon points="195,456 200,466 205,456" fill="#ccc"/>
+  <polygon points="415,456 420,466 425,456" fill="#ccc"/>
+
+  <!-- LM Head -->
+  <rect x="120" y="468" width="160" height="36" rx="8" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="200" y="491" text-anchor="middle" font-size="12" fill="#1e40af" font-weight="500">LM Head (283)</text>
+
+  <!-- Value Head -->
+  <rect x="340" y="468" width="160" height="36" rx="8" fill="#d1fae5" stroke="#6ee7b7"/>
+  <text x="420" y="491" text-anchor="middle" font-size="12" fill="#065f46" font-weight="500">Value Head (1)</text>
+
+  <!-- Labels below -->
+  <text x="200" y="518" text-anchor="middle" font-size="10" fill="#888">Action logits</text>
+  <text x="420" y="518" text-anchor="middle" font-size="10" fill="#888">State value (PPO)</text>
+</svg>
+<div class="figure-caption">Figure 1. The decoder architecture. A standard 4-layer causal transformer with a dual head: one for action prediction, one for value estimation during PPO training.</div>
+</div>
+
+<table>
+  <tr><th>Parameter</th><th>Value</th></tr>
+  <tr><td>Layers</td><td>4</td></tr>
+  <tr><td>Attention heads</td><td>4</td></tr>
+  <tr><td>Embedding dimension</td><td>128</td></tr>
+  <tr><td>MLP hidden dimension</td><td>512</td></tr>
+  <tr><td>Max sequence length</td><td>384 tokens</td></tr>
+  <tr><td>Vocabulary size</td><td>283 (256 bytes + 3 special + 24 actions)</td></tr>
+  <tr><td>Weight tying</td><td>Token embedding = LM head</td></tr>
+</table>
+
+<p>
+There is no positional encoding trick, no rotary embeddings, no mixture of experts. The model uses learned absolute position embeddings and pre-norm layer normalization. The design is intentionally boring so the interesting part is what it learns, not how it is parameterized.
+</p>
+
+<!-- Tokenizer -->
+<h2 id="tokenizer">The tokenizer</h2>
+
+<p>
+Instead of subword tokenization, the model operates directly on raw bytes. Every byte of the machine state prompt maps to one token ID (0 through 255). Three special tokens follow: <code>&lt;pad&gt;</code> at 256, <code>&lt;bos&gt;</code> at 257, and <code>&lt;eos&gt;</code> at 258. Then 24 action tokens starting at position 259, one for each possible kernel action.
+</p>
+
+<div class="figure">
+<div class="token-row">
+  <span class="token byte">0x73</span>
+  <span class="token byte">0x63</span>
+  <span class="token byte">0x65</span>
+  <span class="token byte">0x6e</span>
+  <span class="token byte">0x61</span>
+  <span class="token byte">0x72</span>
+  <span class="token byte">0x69</span>
+  <span class="token byte">0x6f</span>
+  <span class="token byte">0x3d</span>
+  <span class="token byte">...</span>
+</div>
+<div class="token-row">
+  <span class="token special">&lt;bos&gt;</span>
+  <span class="token byte">byte tokens (0-255)</span>
+  <span class="token special">&lt;pad&gt;</span>
+</div>
+<div class="token-row" style="margin-top: 8px;">
+  <span class="token action">probe_disk</span>
+  <span class="token action">map_heap</span>
+  <span class="token action">spawn_init</span>
+  <span class="token action">ack_irq</span>
+  <span class="token action">...</span>
+</div>
+<div class="figure-caption">Figure 2. The vocabulary: raw UTF-8 bytes for observations, dedicated tokens for kernel actions. At inference time, logits are masked to only the 24 action tokens.</div>
+</div>
+
+<p>
+At each step, the host serializes the current machine state into a structured text prompt (scenario name, tick, phase, memory counters, device statuses, process table, recent effects). That text is encoded byte by byte. The model processes the full prompt in a single forward pass, and the host reads the last-position logits, masks everything except the 24 action token IDs, and takes the argmax.
+</p>
+
+<p>
+One forward pass. One action. No autoregressive text generation. The model is not writing a story about what to do next. It is picking a discrete kernel action, constrained by the host to only valid token positions.
+</p>
+
+<!-- Simulator -->
+<h2 id="simulator">The simulator</h2>
+
+<p>
+The toy machine is deterministic and fully specified. At each tick, the environment has:
+</p>
+
+<ul>
+  <li><strong>Boot phase</strong> progressing from PRE_KERNEL through KERNEL_INIT to USERSPACE</li>
+  <li><strong>Four devices</strong> (console, disk, timer, net) each with their own status: OFF, PROBING, IRQ, UP</li>
+  <li><strong>Three processes</strong> (init, logger, shell) with status, memory pages, progress counters, and wait ticks</li>
+  <li><strong>Memory state</strong> with used/free pages, heap mapping progress, dirty pages, fragmented pages, and pressure thresholds</li>
+  <li><strong>Pending events</strong> for delayed device interrupts</li>
+</ul>
+
+<div class="figure">
+<svg viewBox="0 0 620 360" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+  <rect width="620" height="360" fill="#fff"/>
+
+  <!-- Boot phases -->
+  <text x="310" y="24" text-anchor="middle" font-size="12" fill="#888" font-weight="500">BOOT PHASE PROGRESSION</text>
+
+  <rect x="40" y="38" width="150" height="36" rx="18" fill="#fef3c7" stroke="#fcd34d"/>
+  <text x="115" y="61" text-anchor="middle" font-size="12" fill="#92400e" font-weight="500">PRE_KERNEL</text>
+
+  <line x1="190" y1="56" x2="230" y2="56" stroke="#ccc" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="235" y="38" width="150" height="36" rx="18" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="310" y="61" text-anchor="middle" font-size="12" fill="#1e40af" font-weight="500">KERNEL_INIT</text>
+
+  <line x1="385" y1="56" x2="425" y2="56" stroke="#ccc" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="430" y="38" width="150" height="36" rx="18" fill="#d1fae5" stroke="#6ee7b7"/>
+  <text x="505" y="61" text-anchor="middle" font-size="12" fill="#065f46" font-weight="500">USERSPACE</text>
+
+  <defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#ccc"/></marker></defs>
+
+  <!-- Devices -->
+  <text x="155" y="110" text-anchor="middle" font-size="11" fill="#888" font-weight="500">DEVICES</text>
+
+  <rect x="40" y="120" width="80" height="30" rx="4" fill="#f7f7f7" stroke="#e5e5e5"/>
+  <text x="80" y="140" text-anchor="middle" font-size="11" fill="#1a1a1a">console</text>
+
+  <rect x="130" y="120" width="80" height="30" rx="4" fill="#f7f7f7" stroke="#e5e5e5"/>
+  <text x="170" y="140" text-anchor="middle" font-size="11" fill="#1a1a1a">disk</text>
+
+  <rect x="40" y="158" width="80" height="30" rx="4" fill="#f7f7f7" stroke="#e5e5e5"/>
+  <text x="80" y="178" text-anchor="middle" font-size="11" fill="#1a1a1a">timer</text>
+
+  <rect x="130" y="158" width="80" height="30" rx="4" fill="#f7f7f7" stroke="#e5e5e5"/>
+  <text x="170" y="178" text-anchor="middle" font-size="11" fill="#1a1a1a">net</text>
+
+  <!-- Device state flow -->
+  <text x="155" y="208" text-anchor="middle" font-size="10" fill="#888">OFF -> PROBING -> IRQ -> UP</text>
+
+  <!-- Processes -->
+  <text x="390" y="110" text-anchor="middle" font-size="11" fill="#888" font-weight="500">PROCESSES</text>
+
+  <rect x="310" y="120" width="56" height="30" rx="4" fill="#f7f7f7" stroke="#e5e5e5"/>
+  <text x="338" y="140" text-anchor="middle" font-size="11" fill="#1a1a1a">init</text>
+
+  <rect x="374" y="120" width="56" height="30" rx="4" fill="#f7f7f7" stroke="#e5e5e5"/>
+  <text x="402" y="140" text-anchor="middle" font-size="11" fill="#1a1a1a">logger</text>
+
+  <rect x="438" y="120" width="56" height="30" rx="4" fill="#f7f7f7" stroke="#e5e5e5"/>
+  <text x="466" y="140" text-anchor="middle" font-size="11" fill="#1a1a1a">shell</text>
+
+  <text x="390" y="170" text-anchor="middle" font-size="10" fill="#888">NEW -> RUNNABLE -> RUNNING</text>
+
+  <!-- Memory -->
+  <text x="310" y="230" text-anchor="middle" font-size="11" fill="#888" font-weight="500">MEMORY STATE</text>
+
+  <rect x="40" y="244" width="540" height="44" rx="8" fill="#f7f7f7" stroke="#e5e5e5"/>
+  <rect x="44" y="248" width="200" height="16" rx="3" fill="#93c5fd"/>
+  <text x="144" y="260" text-anchor="middle" font-size="9" fill="#fff" font-weight="500">used pages</text>
+  <rect x="244" y="248" width="80" height="16" rx="3" fill="#fcd34d"/>
+  <text x="284" y="260" text-anchor="middle" font-size="9" fill="#92400e" font-weight="500">heap</text>
+  <rect x="324" y="248" width="40" height="16" rx="3" fill="#fca5a5"/>
+  <text x="344" y="260" text-anchor="middle" font-size="9" fill="#991b1b" font-weight="500">dirty</text>
+  <rect x="364" y="248" width="120" height="16" rx="3" fill="#d1fae5"/>
+  <text x="424" y="260" text-anchor="middle" font-size="9" fill="#065f46" font-weight="500">free</text>
+
+  <text x="155" y="280" text-anchor="start" font-size="10" fill="#888">fragmented pages &middot; pressure threshold &middot; shell gap</text>
+
+  <!-- Actions -->
+  <text x="310" y="316" text-anchor="middle" font-size="11" fill="#888" font-weight="500">24 POSSIBLE ACTIONS PER TICK</text>
+
+  <rect x="40" y="326" width="540" height="26" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="310" y="344" text-anchor="middle" font-size="10" fill="#1e40af" font-family="JetBrains Mono, monospace">
+    advance_boot &middot; map_heap &middot; probe_disk &middot; poll_devices &middot; ack_irq &middot; spawn_shell &middot; schedule_init &middot; ...
+  </text>
+</svg>
+<div class="figure-caption">Figure 3. The simulated machine. At each tick, the model sees the full state and picks one of 24 discrete actions.</div>
+</div>
+
+<p>
+The model must learn the dependencies between these subsystems. You cannot spawn the shell before init is running. You cannot acknowledge a disk interrupt before probing the disk. Memory must be mapped before processes can be scheduled. Boot cannot advance until enough devices are online.
+</p>
+
+<p>
+Six scenarios test different difficulty levels:
+</p>
+
+<table>
+  <tr><th>Scenario</th><th>Ticks</th><th>Pages</th><th>Net required</th><th>Notes</th></tr>
+  <tr><td>boot_easy</td><td>40</td><td>18</td><td>No</td><td>Baseline, short delays</td></tr>
+  <tr><td>boot_device_delay</td><td>52</td><td>18</td><td>No</td><td>Slower device probes</td></tr>
+  <tr><td>boot_net_required</td><td>46</td><td>18</td><td>Yes</td><td>Must bring up networking</td></tr>
+  <tr><td>boot_mild_pressure</td><td>52</td><td>17</td><td>Yes</td><td>Tighter memory budget</td></tr>
+  <tr><td>boot_long_horizon</td><td>56</td><td>17</td><td>Yes</td><td>More steps needed per process</td></tr>
+  <tr><td>boot_memory_pressure</td><td>56</td><td>16</td><td>Yes</td><td>Holdout, highest difficulty</td></tr>
+</table>
+
+<!-- Training -->
+<h2 id="training">Training</h2>
+
+<p>
+Training happens in two stages: behavior cloning to bootstrap a reasonable policy, then PPO to improve it further.
+</p>
+
+<h3>Stage 1: Behavior cloning</h3>
+
+<p>
+A hand-written scripted policy knows the correct boot sequence for every scenario. I roll out this expert across all training scenarios, record (state prompt, action) pairs, and train the model with cross-entropy loss on the 24-dimensional action logits.
+</p>
+
+<p>
+The behavior-cloning helper uses straightforward cross-entropy training with a batch size of 32 and learning rate 1e-3. The exact number of epochs is configurable from the CLI, so the demo export path can use different settings without changing the underlying training loop.
+</p>
+
+<h3>Stage 2: PPO with curriculum</h3>
+
+<p>
+Starting from the behavior-cloned checkpoint, PPO fine-tunes the policy against the simulator. The training loop collects rollouts across scenarios, computes advantages with GAE, and updates both the policy head and the value head.
+</p>
+
+<div class="figure">
+<svg viewBox="0 0 620 300" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+  <rect width="620" height="300" fill="#fff"/>
+
+  <!-- Stage 1 -->
+  <rect x="40" y="20" width="160" height="80" rx="8" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5"/>
+  <text x="120" y="48" text-anchor="middle" font-size="12" fill="#92400e" font-weight="600">Behavior Cloning</text>
+  <text x="120" y="68" text-anchor="middle" font-size="10" fill="#92400e">Scripted expert</text>
+  <text x="120" y="82" text-anchor="middle" font-size="10" fill="#92400e">Cross-entropy loss</text>
+
+  <!-- Arrow -->
+  <line x1="200" y1="60" x2="240" y2="60" stroke="#ccc" stroke-width="1.5" marker-end="url(#arr2)"/>
+  <defs><marker id="arr2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#ccc"/></marker></defs>
+
+  <!-- Stage 2 -->
+  <rect x="245" y="20" width="160" height="80" rx="8" fill="#dbeafe" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="325" y="48" text-anchor="middle" font-size="12" fill="#1e40af" font-weight="600">PPO Fine-tuning</text>
+  <text x="325" y="68" text-anchor="middle" font-size="10" fill="#1e40af">Clipped surrogate obj.</text>
+  <text x="325" y="82" text-anchor="middle" font-size="10" fill="#1e40af">Value + entropy bonus</text>
+
+  <!-- Arrow -->
+  <line x1="405" y1="60" x2="445" y2="60" stroke="#ccc" stroke-width="1.5" marker-end="url(#arr2)"/>
+
+  <!-- Eval -->
+  <rect x="450" y="20" width="130" height="80" rx="8" fill="#d1fae5" stroke="#6ee7b7" stroke-width="1.5"/>
+  <text x="515" y="48" text-anchor="middle" font-size="12" fill="#065f46" font-weight="600">Evaluation</text>
+  <text x="515" y="68" text-anchor="middle" font-size="10" fill="#065f46">Greedy policy</text>
+  <text x="515" y="82" text-anchor="middle" font-size="10" fill="#065f46">Best checkpoint kept</text>
+
+  <!-- Curriculum section -->
+  <text x="310" y="134" text-anchor="middle" font-size="12" fill="#888" font-weight="500">CURRICULUM SCHEDULE</text>
+
+  <!-- Boxes for curriculum stages -->
+  <rect x="40" y="150" width="106" height="50" rx="6" fill="#fef3c7" stroke="#fcd34d"/>
+  <text x="93" y="170" text-anchor="middle" font-size="10" fill="#92400e" font-weight="500">Stage 1</text>
+  <text x="93" y="184" text-anchor="middle" font-size="9" fill="#92400e">boot_easy</text>
+
+  <rect x="156" y="150" width="106" height="50" rx="6" fill="#fef9c3" stroke="#fde68a"/>
+  <text x="209" y="170" text-anchor="middle" font-size="10" fill="#92400e" font-weight="500">Stage 2</text>
+  <text x="209" y="184" text-anchor="middle" font-size="9" fill="#92400e">+ device_delay</text>
+
+  <rect x="272" y="150" width="106" height="50" rx="6" fill="#e0f2fe" stroke="#93c5fd"/>
+  <text x="325" y="170" text-anchor="middle" font-size="10" fill="#1e40af" font-weight="500">Stage 3</text>
+  <text x="325" y="184" text-anchor="middle" font-size="9" fill="#1e40af">+ net_required</text>
+
+  <rect x="388" y="150" width="106" height="50" rx="6" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="441" y="170" text-anchor="middle" font-size="10" fill="#1e40af" font-weight="500">Stage 4</text>
+  <text x="441" y="184" text-anchor="middle" font-size="9" fill="#1e40af">+ mild_pressure</text>
+
+  <rect x="504" y="150" width="80" height="50" rx="6" fill="#c7d2fe" stroke="#818cf8"/>
+  <text x="544" y="170" text-anchor="middle" font-size="10" fill="#3730a3" font-weight="500">Stage 5</text>
+  <text x="544" y="184" text-anchor="middle" font-size="9" fill="#3730a3">+ long_horizon</text>
+
+  <!-- Arrow under stages -->
+  <line x1="60" y1="214" x2="564" y2="214" stroke="#ccc" stroke-width="1"/>
+  <polygon points="560,210 570,214 560,218" fill="#ccc"/>
+  <text x="310" y="230" text-anchor="middle" font-size="10" fill="#888">Increasing difficulty over training iterations</text>
+
+  <!-- Reward signal -->
+  <text x="310" y="260" text-anchor="middle" font-size="12" fill="#888" font-weight="500">REWARD SIGNAL</text>
+  <rect x="40" y="270" width="540" height="24" rx="4" fill="#f7f7f7" stroke="#e5e5e5"/>
+  <text x="310" y="287" text-anchor="middle" font-size="10" fill="#555" font-family="JetBrains Mono, monospace">
+    r = (progress_after - progress_before) - 0.05 + completion_bonus + validity_penalty
+  </text>
+</svg>
+<div class="figure-caption">Figure 4. The training pipeline. Behavior cloning bootstraps the policy from a scripted expert, then PPO fine-tunes it through a curriculum of progressively harder scenarios.</div>
+</div>
+
+<details>
+  <summary>Technical Note: The reward function</summary>
+  <div class="details-body">
+    <p>
+    The reward at each step is shaped from a progress score that mixes several signals: boot phase advancement, device bring-up, process scheduling progress, heap mapping, memory cleanliness, and interrupt handling. A small step penalty of 0.05 encourages efficiency. Completing the boot gives +5.0. Failure or timeout gives -3.0 or -2.0. Invalid actions accumulate a penalty streak that can trigger a "stalled" failure after six consecutive bad moves.
+    </p>
+    <p>
+    The curriculum scheduler sorts scenarios by a difficulty metric (sum of probe delays + memory pressure + fragmentation + a network penalty) and progressively adds harder scenarios to the training batch as iterations advance.
+    </p>
+  </div>
+</details>
+
+<details>
+  <summary>Technical Note: PPO hyperparameters</summary>
+  <div class="details-body">
+    <table>
+      <tr><th>Parameter</th><th>Value</th></tr>
+      <tr><td>Learning rate</td><td>5e-5</td></tr>
+      <tr><td>Discount (gamma)</td><td>0.99</td></tr>
+      <tr><td>GAE lambda</td><td>0.95</td></tr>
+      <tr><td>Clip range</td><td>0.1</td></tr>
+      <tr><td>Entropy coefficient</td><td>0.001</td></tr>
+      <tr><td>Value coefficient</td><td>0.5</td></tr>
+      <tr><td>Update epochs per iteration</td><td>2</td></tr>
+      <tr><td>Episodes per batch</td><td>6</td></tr>
+      <tr><td>Total iterations</td><td>8</td></tr>
+    </table>
+  </div>
+</details>
+
+<!-- Runtime -->
+<h2 id="runtime">Runtime</h2>
+
+<p>
+The runtime host is intentionally tiny. It does five things:
+</p>
+
+<ol>
+  <li>Load the checkpoint and reconstruct the model from the manifest</li>
+  <li>Serialize machine state into a text prompt</li>
+  <li>Run one forward pass through the model</li>
+  <li>Mask the output logits to the action-token range and take the argmax</li>
+  <li>Apply the chosen action to the simulator and render the result</li>
+</ol>
+
+<p>
+The host is the fixed "ISA" or microkernel. It does not make kernel decisions. Those come from the weights. This separation means you can swap the checkpoint without touching the host, the same way you can install a different OS image on the same hardware.
+</p>
+
+<div class="figure">
+<svg viewBox="0 0 620 200" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+  <rect width="620" height="200" fill="#fff"/>
+
+  <!-- Loop -->
+  <rect x="40" y="40" width="120" height="50" rx="8" fill="#f7f7f7" stroke="#e5e5e5"/>
+  <text x="100" y="62" text-anchor="middle" font-size="11" fill="#555" font-weight="500">Machine State</text>
+  <text x="100" y="76" text-anchor="middle" font-size="10" fill="#888">tick n</text>
+
+  <line x1="160" y1="65" x2="195" y2="65" stroke="#ccc" stroke-width="1.5" marker-end="url(#arr3)"/>
+  <defs><marker id="arr3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#ccc"/></marker></defs>
+
+  <rect x="200" y="40" width="100" height="50" rx="8" fill="#f7f7f7" stroke="#e5e5e5"/>
+  <text x="250" y="62" text-anchor="middle" font-size="11" fill="#555" font-weight="500">Serialize</text>
+  <text x="250" y="76" text-anchor="middle" font-size="10" fill="#888">to bytes</text>
+
+  <line x1="300" y1="65" x2="335" y2="65" stroke="#ccc" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+  <rect x="340" y="32" width="120" height="66" rx="8" fill="#dbeafe" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="400" y="56" text-anchor="middle" font-size="11" fill="#1e40af" font-weight="600">Checkpoint</text>
+  <text x="400" y="72" text-anchor="middle" font-size="10" fill="#1e40af">Forward pass</text>
+  <text x="400" y="86" text-anchor="middle" font-size="10" fill="#1e40af">Masked argmax</text>
+
+  <line x1="460" y1="65" x2="495" y2="65" stroke="#ccc" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+  <rect x="500" y="40" width="80" height="50" rx="8" fill="#d1fae5" stroke="#6ee7b7"/>
+  <text x="540" y="62" text-anchor="middle" font-size="11" fill="#065f46" font-weight="500">Action</text>
+  <text x="540" y="76" text-anchor="middle" font-size="10" fill="#065f46">tick n+1</text>
+
+  <!-- Feedback loop -->
+  <path d="M 540 90 L 540 140 L 100 140 L 100 90" fill="none" stroke="#ccc" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arr3)"/>
+  <text x="310" y="156" text-anchor="middle" font-size="10" fill="#888">apply action, advance state, repeat</text>
+
+  <!-- Label -->
+  <text x="310" y="190" text-anchor="middle" font-size="11" fill="#888">One forward pass per tick. No autoregressive generation.</text>
+</svg>
+<div class="figure-caption">Figure 5. The runtime loop. State is serialized to bytes, the model picks an action in a single pass, and the simulator advances.</div>
+</div>
+
+<!-- Assistant Shell -->
+<h2 id="assistant">Assistant shell</h2>
+
+<p>
+On top of the kernel checkpoint, an optional assistant sidecar provides a natural language interface. It uses a small instruct model (Qwen 2.5 0.5B by default) to map user requests onto a validated set of shell tools.
+</p>
+
+<p>
+The assistant cannot mutate simulator state directly. It routes requests through a grounded tool catalog:
+</p>
+
+<ul>
+  <li><code>show_memory</code>, <code>show_devices</code>, <code>show_processes</code>, <code>show_disk</code> for inspection</li>
+  <li><code>step_kernel</code> and <code>auto_boot</code> for requesting kernel actions (still executed through the checkpoint)</li>
+  <li><code>list_resources</code> and <code>describe_capability</code> for understanding what the simulator can do</li>
+  <li><code>explain_last_step</code> for inspecting why the model chose its last action</li>
+</ul>
+
+<p>
+This keeps two roles cleanly separated: the checkpoint owns kernel decisions, the assistant owns human-facing interpretation. The assistant is optional and does not change the artifact contract.
+</p>
+
+<!-- Cool Things -->
+<h2 id="things">Cool things you can do</h2>
+
+<h3>Watch a neural network boot a computer</h3>
+
+<p>
+Run <code>python -m transformer_os boot artifacts/os.safetensors --auto 8</code> and watch the model step through device probing, interrupt acknowledgment, memory mapping, and process scheduling, one tick at a time. Every action on screen was chosen by the weights, not by handwritten kernel code.
+</p>
+
+<h3>Boot it in a browser</h3>
+
+<p>
+The web terminal serves a minimal dark split-pane interface at <code>http://127.0.0.1:8080</code>. The terminal stays on the left, while a live kernel visualization panel on the right shows memory pages, device state, process progress, and recent actions tick by tick. The auto-boot endpoint still streams steps in real time so you can follow the model's decisions as they happen.
+</p>
+
+<h3>Talk to it in natural language</h3>
+
+<p>
+With the assistant sidecar, you can type things like "show me memory pressure" or "boot until the shell is ready" and get meaningful responses grounded in actual simulator state. The model is not hallucinating a fake terminal. It is querying the real running machine.
+</p>
+
+<h3>Ship it as a single file</h3>
+
+<p>
+Bundle the checkpoint and manifest into one <code>.tos</code> file. Wrap that in an ISO. The artifact is the entire "operating system." To upgrade, you swap the file.
+</p>
+
+<h3>Run it in a real VM</h3>
+
+<p>
+The <code>vmiso</code> command builds a VM appliance package that contains a small EFI boot image, a compressed guest rootfs, the bundled checkpoint, and an offline assistant model. Boot it with <code>vmrun</code> and you get a serial console running inside an actual virtual machine, with the transformer making kernel decisions inside the guest. In the current implementation, <code>vmrun</code> extracts the ISO's embedded EFI boot image and boots it alongside the ISO payload so the guest can mount the bundled rootfs reliably.
+</p>
+
+<h3>Train your own OS</h3>
+
+<p>
+The <code>train</code> command runs PPO with curriculum scheduling. You can create new scenario configs to teach the model new situations: different memory pressures, different device delays, different dependency orderings. The model learns from the reward signal what sequence of actions gets the machine booted fastest.
+</p>
+
+<h3>Evaluate and compare</h3>
+
+<p>
+The <code>eval</code> command benchmarks any checkpoint or baseline (scripted, greedy, random) across all scenarios, including a held-out test set. Success rate and step efficiency are the metrics.
+</p>
+
+<!-- Artifact Formats -->
+<h2 id="artifacts">Artifact formats</h2>
+
+<p>
+The project supports a full packaging hierarchy:
+</p>
+
+<table>
+  <tr><th>Format</th><th>Contents</th><th>Use case</th></tr>
+  <tr><td><code>os.safetensors</code> + <code>manifest.json</code></td><td>Raw checkpoint pair</td><td>Training, evaluation, development</td></tr>
+  <tr><td><code>os.tos</code></td><td>Single-file bundle</td><td>Portable distribution</td></tr>
+  <tr><td><code>os.iso</code></td><td>ISO wrapping a <code>.tos</code> bundle</td><td>Host-opened carrier</td></tr>
+  <tr><td><code>os-vm.iso</code></td><td>EFI boot image + compressed guest rootfs + bundled sidecar</td><td>VM appliance booted through <code>vmrun</code></td></tr>
+</table>
+
+<p>
+Each format up the chain adds packaging but does not change the core contract: the checkpoint is the installable policy. The host is the fixed runtime that loads and executes it.
+</p>
+
+<!-- What's Next -->
+<h2 id="whats-next">What's next</h2>
+
+<p>
+This is a research prototype. There is no real filesystem, no network stack, no security model. But the foundation is solid enough to explore several directions:
+</p>
+
+<ul>
+  <li>Making the VM appliance boot directly as an optical image in more firmware configurations, without relying on the current <code>vmrun</code> helper path</li>
+  <li>Upgrading the assistant sidecar to a more capable local model and improving its grounded tool-calling behavior</li>
+  <li>Adding a sandboxed code execution layer so the assistant can generate and run task-specific code, not just route to fixed tools</li>
+  <li>Expanding the simulator with a toy filesystem, network operations, and multi-process scheduling</li>
+  <li>Training larger models and comparing scaling behavior on the boot coordination task</li>
+  <li>Exploring whether the policy generalizes to unseen scenario configurations without retraining</li>
+</ul>
+
+<p>
+The goal is not to replace real operating systems. It is to understand how far a learned policy can go in coordinating the kind of sequential, state-dependent decision making that kernels do every day.
+</p>
+
+<hr>
+
+<div class="post-footer">
+  <p><a href="https://github.com/spicylemonade/transformer-os">GitHub Repository</a></p>
+  <p>Built with PyTorch, safetensors, and Flask. No frameworks were harmed in the making of this kernel.</p>
+</div>
+
+</main>
+</div>
+
+<!-- Sidebar scroll tracking -->
+<script>
+(function() {
+  const links = document.querySelectorAll('.sidebar nav a');
+  const sections = Array.from(links).map(a => {
+    const id = a.getAttribute('href').slice(1);
+    return document.getElementById(id);
+  }).filter(Boolean);
+
+  function update() {
+    const y = window.scrollY + 100;
+    let current = 0;
+    for (let i = 0; i < sections.length; i++) {
+      if (sections[i].offsetTop <= y) current = i;
+    }
+    links.forEach((a, i) => a.classList.toggle('active', i === current));
+  }
+
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,14 @@
+learning_rate: 0.00005
+gamma: 0.99
+gae_lambda: 0.95
+clip_range: 0.1
+entropy_coef: 0.001
+value_coef: 0.5
+update_epochs: 2
+episodes_per_batch: 6
+minibatch_size: 16
+total_iterations: 8
+max_steps_per_episode: 48
+eval_interval: 2
+seed: 7
+device: cpu

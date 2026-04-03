@@ -1,0 +1,6 @@
+PyYAML>=6.0
+safetensors>=0.4.5
+torch>=2.2.0
+
+[dev]
+pytest>=8.0.0

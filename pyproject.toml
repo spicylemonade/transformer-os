@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "transformer-os"
+version = "0.1.0"
+description = "A neural operating system prototype where the primary OS artifact is a transformer checkpoint."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "PyYAML>=6.0",
+  "safetensors>=0.4.5",
+  "torch>=2.2.0",
+]
+
+[project.optional-dependencies]
+assistant = [
+  "transformers",
+]
+ui = [
+  "flask>=3.0",
+]
+iso = [
+  "pycdlib",
+]
+vm = [
+  "pycdlib",
+  "pyfatfs",
+]
+dev = [
+  "pytest>=8.0.0",
+]
+
+[project.scripts]
+transformer-os = "transformer_os.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

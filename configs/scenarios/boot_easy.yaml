@@ -1,0 +1,22 @@
+name: boot_easy
+max_ticks: 40
+total_memory_pages: 18
+boot_memory_target: 4
+userspace_memory_target: 8
+dirty_page_target: 2
+init_ticks_required: 2
+logger_ticks_required: 1
+shell_ticks_required: 2
+device_probe_delays:
+  console: 1
+  disk: 1
+  timer: 1
+  net: 2
+fragmented_pages_start: 1
+memory_pressure_pages: 2
+shell_requires_net: false
+allowed_user_intents:
+  - boot
+  - bring shell online
+  - stabilize
+  - flush memory
