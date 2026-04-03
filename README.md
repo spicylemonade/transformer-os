@@ -160,7 +160,7 @@ See `docs/assistant-shell.md` for the trust boundary and tool-calling model.
 
 ## Web Terminal
 
-A retro CRT-style web terminal lets you boot and interact with the system in a browser:
+A minimal dark split-pane web terminal lets you boot and interact with the system in a browser:
 
 ```bash
 python -m transformer_os ui artifacts/os.safetensors --manifest artifacts/manifest.json
@@ -179,7 +179,7 @@ Then open `http://127.0.0.1:8080` in your browser.
 - `src/transformer_os/model`: shared transformer config and decoder
 - `src/transformer_os/runtime`: checkpoint loading, tokenizer, runtime host, and assistant sidecar
 - `src/transformer_os/vm`: VM appliance builder and QEMU launcher
-- `src/transformer_os/web`: retro CRT web terminal
+- `src/transformer_os/web`: minimal split-pane web terminal
 - `src/transformer_os/sim`: deterministic environment, state types, and observation builder
 - `src/transformer_os/train`: curriculum and PPO implementation
 - `src/transformer_os/eval`: baselines and metrics
